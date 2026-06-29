@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blog Management Application</title>
+<style>
+h1{
+text-align:center;
+margin:20px 0;
+}
+body{
+background:#fff5f7;
+}
+
+.card{
+background:#ffffff;
+border:2px solid #ffd6e7;
+border-radius:20px;
+padding:20px;
+}
+
+button{
+background:#ff6fa5;
+color:white;
+border-radius:20px;
+}
+
+button:hover{
+background:#ff4f8b;
+}
+</style>
+</head>
+<body>
+
+<h1>Welcome to Blog Management!</h1>
+
+<div class="search">
+
+<input type="text" id="search" placeholder="Search by title">
+
+<button id="searchBtn">Search</button>
+
+<button id="showAll">Show All</button>
+
+</div>
+
+<h3 id="loading"></h3>
+
+<div id="posts"></div>
+
+<div id="details"></div>
+
+<script>
+
+let allPosts=[];
+
+async function loadPosts(){
+
+document.getElementById("loading").innerHTML="Loading...";
+
+try{
+
+const response=await fetch("https://jsonplaceholder.typicode.com/posts");
+
+allPosts=await response.json();
+
+displayPosts(allPosts);
+
+document.getElementById("loading").innerHTML="";
+
+}
+
+catch{
+
+document.getElementById("loading").innerHTML="Unable to load posts";
+
+}
+
+}
+
+function displayPosts(posts){
+
+const container=document.getElementById("posts");
+
+container.innerHTML="";
+
+posts.forEach(post=>{
+
+const card=document.createElement("div");
+
+card.className="card";
+
+card.innerHTML=`
+
+<h3>${post.title}</h3>
+
+<p>${post.body.substring(0,80)}...</p>
+
+<button>Read More</button>
+
+`;
+
+card.querySelector("button").addEventListener("click",()=>{
+
+showPost(post.id);
+
+});
+
+container.appendChild(card);
+
+});
+
+}
+
+document.getElementById("searchBtn").addEventListener("click",()=>{
+
+let text=document.getElementById("search").value.toLowerCase();
+
+let filtered=allPosts.filter(post=>post.title.toLowerCase().includes(text));
+
+displayPosts(filtered);
+
+});
+
+document.getElementById("showAll").addEventListener("click",loadPosts);
+
+async function showPost(id){
+
+const details=document.getElementById("details");
+
+details.innerHTML="<h2>Loading...</h2>";
+
+try{
+
+const post=await fetch(`https://jsonplaceholder.typicode.com/posts/${id}`);
+const pdata=await post.json();
+
+const user=await fetch(`https://jsonplaceholder.typicode.com/users/${pdata.userId}`);
+const udata=await user.json();
+
+const comments=await fetch(`https://jsonplaceholder.typicode.com/posts/${id}/comments`);
+const cdata=await comments.json();
+
+details.innerHTML=`
+
+<h2>${pdata.title}</h2>
+
+<p>${pdata.body}</p>
+
+<hr><br>
+
+<h3>Author Information</h3>
+
+<p><b>Name :</b> ${udata.name}</p>
+
+<p><b>Email :</b> ${udata.email}</p>
+
+<p><b>Phone :</b> ${udata.phone}</p>
+
+<p><b>Website :</b> ${udata.website}</p>
+
+<p><b>Company :</b> ${udata.company.name}</p>
+
+<hr><br>
+
+<h3>Comments</h3>
+
+`;
+
+cdata.forEach(comment=>{
+
+details.innerHTML+=`
+
+<div class="comment">
+
+<b>${comment.name}</b>
+
+<p>${comment.body}</p>
+
+<small>${comment.email}</small>
+
+</div>
+
+`;
+
+});
+
+details.scrollIntoView({behavior:"smooth"});
+
+}
+
+catch{
+
+details.innerHTML="<h2>Error Loading Details</h2>";
+
+}
+
+}
+
+loadPosts();
+
+</script>
+
+</body>
+</html>
